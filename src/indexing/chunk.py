@@ -27,3 +27,17 @@ class MarkdownBlock:
     def __post_init__(self) -> None:
         if self.start < 0 or self.end <= self.start:
             raise ValueError("Invalid Markdown block offsets")
+
+
+@dataclass
+class PythonBlock:
+    """Represent a Python structural block."""
+
+    type: str
+    name: str
+    start: int
+    end: int
+
+    def __post_init__(self) -> None:
+        if self.start < 0 or self.end <= self.start:
+            raise ValueError("Invalid Python block offsets")

@@ -54,7 +54,7 @@ class StudentSearchResults(BaseModel):
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
-    """Represent search results and generated answes for a dataset."""
+    """Represent search results and generated answers for a dataset."""
 
     search_result: list[MinimalAnswer]
     k: int
