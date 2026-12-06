@@ -26,37 +26,38 @@ def chunk_python(
     file_path: str,
     char_limit: int = 2000,
 ) -> list[Chunk]:
-    """Split Python source into contiguous chunks without overlap."""
+    """Split Python source into chunks without overlap."""
     if char_limit <= 0:
         raise ValueError("char_limit must be positive")
 
     blocks = get_top_level_blocks(content)
     boundaries = [block.start for block in blocks]
-    sections = [0, *boundaries, len(content)]
 
     chunks: list[Chunk] = []
+    start = 0
 
-    for section_start, section_end in zip(sections, sections[1:]):
-        position = section_start
+    for end in [*boundaries, len(content)]:
+        while start < end:
+            stop = min(start + char_limit, end)
 
-        while position < section_end:
-            end = min(position + char_limit, section_end)
+            if stop < end:
+                newline = max(
+                    content.rfind("\n", start, stop),
+                    content.rfind("\r", start, stop),
+                )
 
-            if end < section_end:
-                newline = content.rfind("\n", position, end)
-
-                if newline >= position:
-                    end = newline + 1
+                if newline >= start:
+                    stop = newline + 1
 
             chunks.append(
                 Chunk(
                     file_path=file_path,
-                    start=position,
-                    end=end,
-                    text=content[position:end],
+                    start=start,
+                    end=stop,
+                    text=content[start:stop],
                 )
             )
 
-            position = end
+            start = stop
 
     return chunks

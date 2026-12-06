@@ -44,10 +44,12 @@ class PythonParser(ast.NodeVisitor):
         block_type: str,
     ) -> None:
         """Create a block from an AST node."""
-        start = self._get_offset(
-            node.lineno,
-            node.col_offset,
+        start_line = min(
+            [node.lineno]
+            + [decorator.lineno for decorator in node.decorator_list]
         )
+
+        start = self.line_offsets[start_line - 1]
 
         end = self._get_offset(
             node.end_lineno,
