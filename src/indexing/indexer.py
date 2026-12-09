@@ -136,8 +136,12 @@ def save_index(index: InvertedIndex, path: Path) -> None:
 
     try:
         with stream:
-            stream.write(index.model_dump_json())
+            stream.write(index.model_dump_json(indent=2))
 
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+
+def load_index(path: Path) -> InvertedIndex:
