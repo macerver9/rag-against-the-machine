@@ -1,61 +1,14 @@
-
-import re
+import json
 from collections import Counter
-from typing import Annotated
-
-from pydantic import BaseModel, Field
-
-from src.models import MinimalSource
-
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from tqdm import tqdm
 
 from src.indexing.markdown_chunker import chunk_markdown
+from src.indexing.models import IndexedChunk, InvertedIndex
 from src.indexing.python_chunker import chunk_python
-
-import json
-from tempfile import NamedTemporaryFile
-
-_WORDS = re.compile(r"[^\W_]+(?:_[^\W_]+)*")
-
-_IDENTIFIER_SEPARATOR = re.compile(
-    r"_|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])"
-)
-
-ChunkId = Annotated[int, Field(ge=0)]
-TermFrequency = Annotated[int, Field(gt=0)]
-
-
-def tokenize(text: str) -> list[str]:
-    """Extract words and searchable components of identifiers."""
-    tokens: list[str] = []
-
-    for word in _WORDS.findall(text):
-        tokens.append(word.casefold())
-
-        components = _IDENTIFIER_SEPARATOR.split(word)
-
-        if len(components) > 1:
-            tokens.extend(
-                component.casefold()
-                for component in components
-            )
-
-    return tokens
-
-
-class IndexedChunk(MinimalSource):
-    """Store chunk location and its token count."""
-
-    token_count: int
-
-
-class InvertedIndex(BaseModel):
-    """Store chunks and inverted index postings."""
-
-    chunks: list[IndexedChunk]
-    postings: dict[str, list[tuple[ChunkId, TermFrequency]]]
+from src.indexing.tokenizer import tokenize
 
 
 def build_index(
@@ -143,5 +96,10 @@ def save_index(index: InvertedIndex, path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
-
 def load_index(path: Path) -> InvertedIndex:
+    """Load and validate an index saved as JSON"""
+
+    with path.open(encoding="utf-8") as file:
+        data = json.load(file)
+
+    return InvertedIndex.model_validate(data)
