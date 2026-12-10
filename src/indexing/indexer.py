@@ -6,7 +6,8 @@ from tempfile import NamedTemporaryFile
 from tqdm import tqdm
 
 from src.indexing.markdown_chunker import chunk_markdown
-from src.indexing.models import IndexedChunk, InvertedIndex
+from src.indexing.models import (IndexedChunk, InvertedIndex,
+                                 ChunkId, TermFrequency)
 from src.indexing.python_chunker import chunk_python
 from src.indexing.tokenizer import tokenize
 
@@ -39,7 +40,7 @@ def build_index(
     )
 
     chunks: list[IndexedChunk] = []
-    postings: dict[str, list[tuple[int, int]]] = {}
+    postings: dict[str, list[tuple[ChunkId, TermFrequency]]] = {}
 
     for path in tqdm(files, desc="Indexing", unit="file"):
         content = path.read_text(encoding="utf-8")
@@ -89,7 +90,7 @@ def save_index(index: InvertedIndex, path: Path) -> None:
 
     try:
         with stream:
-            stream.write(index.model_dump_json(indent=2))
+            stream.write(index.model_dump_json())
 
         temporary.replace(path)
     finally:
@@ -97,7 +98,7 @@ def save_index(index: InvertedIndex, path: Path) -> None:
 
 
 def load_index(path: Path) -> InvertedIndex:
-    """Load and validate an index saved as JSON"""
+    """Load and validate an index saved as JSON."""
 
     with path.open(encoding="utf-8") as file:
         data = json.load(file)

@@ -49,12 +49,12 @@ class MinimalAnswer(MinimalSearchResults):
 class StudentSearchResults(BaseModel):
     """Represent search results for a dataset of questions."""
 
-    search_result: list[MinimalSearchResults]
+    search_results: list[MinimalSearchResults]
     k: int
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
     """Represent search results and generated answers for a dataset."""
 
-    search_result: list[MinimalAnswer]
+    search_results: list[MinimalAnswer]
     k: int
