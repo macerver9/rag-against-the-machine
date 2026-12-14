@@ -7,3 +7,8 @@ dependencies = [
     "pydantic>=2.13.4",
     "tqdm>=4.70.1",
 ]
+
+[dependency-groups]
+dev = [
+    "types-tqdm>=4.70.0.20261204",
+]
