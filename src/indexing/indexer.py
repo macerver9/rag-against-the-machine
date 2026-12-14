@@ -9,7 +9,7 @@ from src.indexing.markdown_chunker import chunk_markdown
 from src.indexing.models import (IndexedChunk, InvertedIndex,
                                  ChunkId, TermFrequency)
 from src.indexing.python_chunker import chunk_python
-from src.indexing.tokenizer import tokenize
+from src.utils.tokenizer import tokenize
 
 
 def build_index(
