@@ -1,0 +1,64 @@
+from src.indexing.models import InvertedIndex
+from src.utils.tokenizer import tokenize
+import math
+
+
+class BM25:
+    """Rank chunks using the BM25 algorithm."""
+
+    def __init__(self, index: InvertedIndex) -> None:
+        self.index = index
+        self.n_documents = len(index.chunks)
+
+        self.avgdl = (
+            sum(chunk.token_count for chunk in index.chunks)
+            / self.n_documents
+        )
+
+        self.df = {
+            term: len(postings)
+            for term, postings in index.postings.items()
+        }
+
+        self.k1 = 1.5
+        self.b = 0.75
+
+    def _calculate_idf(self, term: str) -> float:
+        """Calculate the inverse document frequency of a term."""
+
+        df = self.df.get(term, 0)
+
+        return math.log(
+            1 + (self.n_documents - df + 0.5) / (df + 0.5)
+        )
+
+    def _score_term(
+            self,
+            term: str,
+            frequency: int,
+            chunk_id: int,
+    ) -> float:
+        """Calculate the BM25 score of a term in a chunk"""
+        dl = self.index.chunks[chunk_id].token_count
+        idf = self._calculate_idf(term)
+
+        legnth_norm = 1 - self.b + self.b * (dl / self.avgdl)
+
+        tf_component = (
+            frequency * (self.k1 + 1)
+            / (frequency + self.k1 * legnth_norm)
+        )
+
+        return idf * tf_component
+
+    def search(self, query: str, k: int = 5) -> list[tuple[int, float]]:
+        """Retrieve the top-k chunks for a query"""
+
+        scores: dict[int, float] = {}
+        terms = tokenize(query)
+
+        for term in terms:
+            postings = self.index.postings.get(term, [])
+
+            for chunk_id, frequency in postings:
+                score = self._score_term(term, frequency, chunk_id)

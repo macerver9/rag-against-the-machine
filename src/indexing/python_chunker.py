@@ -1,13 +1,14 @@
 
 from src.indexing.chunk import Chunk
 from src.indexing.python_parser import parse_python
+from src.indexing.chunk import PythonBlock
 
 
-def get_top_level_blocks(content: str):
+def get_top_level_blocks(content: str) -> list[PythonBlock]:
     """Return blocks that are not nested inside other structures."""
     blocks = parse_python(content)
-    top_level = []
-    stack = []
+    top_level: list[PythonBlock] = []
+    stack: list[PythonBlock] = []
 
     for block in blocks:
         while stack and block.start >= stack[-1].end:

@@ -51,6 +51,9 @@ class PythonParser(ast.NodeVisitor):
 
         start = self.line_offsets[start_line - 1]
 
+        if node.end_lineno is None or node.end_col_offset is None:
+            raise ValueError("AST node has no ending position")
+
         end = self._get_offset(
             node.end_lineno,
             node.end_col_offset,

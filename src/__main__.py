@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import fire
+import fire  # type: ignore[import-untyped]
 
 from src.indexing.indexer import build_index, save_index
 
