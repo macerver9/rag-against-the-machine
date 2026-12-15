@@ -42,11 +42,11 @@ class BM25:
         dl = self.index.chunks[chunk_id].token_count
         idf = self._calculate_idf(term)
 
-        legnth_norm = 1 - self.b + self.b * (dl / self.avgdl)
+        length_norm = 1 - self.b + self.b * (dl / self.avgdl)
 
         tf_component = (
             frequency * (self.k1 + 1)
-            / (frequency + self.k1 * legnth_norm)
+            / (frequency + self.k1 * length_norm)
         )
 
         return idf * tf_component
@@ -62,3 +62,5 @@ class BM25:
 
             for chunk_id, frequency in postings:
                 score = self._score_term(term, frequency, chunk_id)
+
+                scores[chunk_id] = scores.get(chunk_id, 0.0) + score
