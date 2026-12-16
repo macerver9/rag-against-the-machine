@@ -1,4 +1,4 @@
-from src.indexing.models import InvertedIndex
+from src.indexing.models import InvertedIndex, IndexedChunk
 from src.utils.tokenizer import tokenize
 import math
 
@@ -51,11 +51,16 @@ class BM25:
 
         return idf * tf_component
 
-    def search(self, query: str, k: int = 5) -> list[tuple[int, float]]:
+    def search(
+        self,
+        query: str,
+        k: int = 5,
+    ) -> list[tuple[IndexedChunk, float]]:
         """Retrieve the top-k chunks for a query"""
 
         scores: dict[int, float] = {}
         terms = tokenize(query)
+        print(f"Query tokens: {terms}")
 
         for term in terms:
             postings = self.index.postings.get(term, [])
@@ -64,3 +69,14 @@ class BM25:
                 score = self._score_term(term, frequency, chunk_id)
 
                 scores[chunk_id] = scores.get(chunk_id, 0.0) + score
+
+        ranked_scored = sorted(
+            scores.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+
+        return [
+            (self.index.chunks[chunk_id], score)
+            for chunk_id, score in ranked_scored[:k]
+        ]
