@@ -9,6 +9,8 @@ class BM25:
     def __init__(self, index: InvertedIndex) -> None:
         self.index = index
         self.n_documents = len(index.chunks)
+        if self.n_documents == 0:
+            raise ValueError("Cannot initialize BM25 with an empty index.")
 
         self.avgdl = (
             sum(chunk.token_count for chunk in index.chunks)
@@ -58,9 +60,11 @@ class BM25:
     ) -> list[tuple[IndexedChunk, float]]:
         """Retrieve the top-k chunks for a query"""
 
+        if k < 1:
+            raise ValueError("k must be bigger than 0")
+
         scores: dict[int, float] = {}
-        terms = tokenize(query)
-        print(f"Query tokens: {terms}")
+        terms = dict.fromkeys(tokenize(query))
 
         for term in terms:
             postings = self.index.postings.get(term, [])
@@ -80,3 +84,12 @@ class BM25:
             (self.index.chunks[chunk_id], score)
             for chunk_id, score in ranked_scored[:k]
         ]
+
+
+def get_chunk_text(chunk: IndexedChunk) -> str:
+    """Read the original text of an indexed chunk."""
+
+    with open(f"{chunk.file_path}", "r", encoding="utf-8") as f:
+        content = f.read()
+
+    return content[chunk.first_character_index:chunk.last_character_index]

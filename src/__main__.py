@@ -3,7 +3,7 @@ from pathlib import Path
 import fire  # type: ignore[import-untyped]
 
 from src.indexing.indexer import build_index, save_index, load_index
-from src.retrieval import BM25
+from src.retrieval import BM25, get_chunk_text
 
 
 def index(
@@ -43,7 +43,9 @@ def search(
             f"{chunk.first_character_index}-"
             f"{chunk.last_character_index}"
         )
-        print()
+        print("Content:")
+        print(get_chunk_text(chunk))
+        print("-" * 80)
 
 
 def main() -> None:
