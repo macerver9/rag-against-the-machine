@@ -1,9 +1,18 @@
 from pathlib import Path
+from pydantic import ValidationError
+from tqdm import tqdm
 
 import fire  # type: ignore[import-untyped]
+import json
 
 from src.indexing.indexer import build_index, save_index, load_index
 from src.retrieval import BM25, get_chunk_text
+from src.models import (
+    RagDataset,
+    StudentSearchResults,
+    MinimalSearchResults,
+    MinimalSource,
+)
 
 
 def index(
@@ -33,7 +42,12 @@ def search(
     """Search the indexed corpus using BM25."""
     index = load_index(Path(index_path))
     retriever = BM25(index)
-    results = retriever.search(query, k)
+    try:
+        results = retriever.search(query, k)
+
+    except ValueError as error:
+        print(f"Error: {error}")
+        return
 
     for chunk, score in results:
         print(f"Score: {score:.4f}")
@@ -46,6 +60,60 @@ def search(
         print("Content:")
         print(get_chunk_text(chunk))
         print("-" * 80)
+
+    def search_dataset(
+
+        dataset_path: str,
+        k: int = 5,
+        index_path: str = "data/processed/index.json",
+        save_directory: str = "data/output/search_results",
+    ) -> None:
+        """Search all questions in a dataset using BM25"""
+
+        if k < 1:
+            raise ValueError("Error: k must be grater than 0")
+
+        dataset_file = Path(dataset_path)
+
+        if not dataset_file.is_file():
+            raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+
+        try:
+            with dataset_file.open("r", encoding="utf-8") as file:
+                data = json.load(file)
+
+            dataset = RagDataset.model_validate(data)
+
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid JSON: {error}") from error
+
+        except ValidationError as error:
+            raise ValueError(f"Invalid dataset format: {error}") from error
+
+        index = load_index(Path(index_path))
+        retriever = BM25(index)
+
+        search_results: list[MinimalSearchResults] = []
+
+        for question in tqdm(dataset.rag_questions):
+            results = retriever.search(question.question, k)
+
+            retrieved_sources = [
+                MinimalSource(
+                    file_path=chunk.file_path,
+                    first_character_index=chunk.first_character_index,
+                    last_character_index=chunk.last_character_index,
+                )
+                for chunk, _score in results
+            ]
+
+            search_result = MinimalSearchResults(
+                question_id=question.question_id,
+                question=question.question,
+                retrieved_sources=retrieved_sources,
+            )
+
+            search_results.append(search_result)
 
 
 def main() -> None:

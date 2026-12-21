@@ -1,5 +1,6 @@
 from src.indexing.models import InvertedIndex, IndexedChunk
 from src.utils.tokenizer import tokenize
+
 import math
 
 
@@ -65,6 +66,9 @@ class BM25:
 
         scores: dict[int, float] = {}
         terms = dict.fromkeys(tokenize(query))
+
+        if not terms:
+            raise ValueError("Query cannot be empty")
 
         for term in terms:
             postings = self.index.postings.get(term, [])
