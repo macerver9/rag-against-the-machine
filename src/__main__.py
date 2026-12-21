@@ -61,59 +61,67 @@ def search(
         print(get_chunk_text(chunk))
         print("-" * 80)
 
-    def search_dataset(
 
-        dataset_path: str,
-        k: int = 5,
-        index_path: str = "data/processed/index.json",
-        save_directory: str = "data/output/search_results",
-    ) -> None:
-        """Search all questions in a dataset using BM25"""
+def search_dataset(
+    dataset_path: str,
+    k: int = 5,
+    index_path: str = "data/processed/index.json",
+    save_directory: str = "data/output/search_results",
+) -> None:
+    """Search all questions in a dataset using BM25"""
 
-        if k < 1:
-            raise ValueError("Error: k must be grater than 0")
+    if k < 1:
+        raise ValueError("k must be greater than 0")
 
-        dataset_file = Path(dataset_path)
+    dataset_file = Path(dataset_path)
 
-        if not dataset_file.is_file():
-            raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+    if not dataset_file.is_file():
+        raise FileNotFoundError(f"Dataset not found: {dataset_path}")
 
-        try:
-            with dataset_file.open("r", encoding="utf-8") as file:
-                data = json.load(file)
+    try:
+        with dataset_file.open("r", encoding="utf-8") as file:
+            data = json.load(file)
 
-            dataset = RagDataset.model_validate(data)
+        dataset = RagDataset.model_validate(data)
 
-        except json.JSONDecodeError as error:
-            raise ValueError(f"Invalid JSON: {error}") from error
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Invalid JSON: {error}") from error
 
-        except ValidationError as error:
-            raise ValueError(f"Invalid dataset format: {error}") from error
+    except ValidationError as error:
+        raise ValueError(f"Invalid dataset format: {error}") from error
 
-        index = load_index(Path(index_path))
-        retriever = BM25(index)
+    index = load_index(Path(index_path))
+    retriever = BM25(index)
 
-        search_results: list[MinimalSearchResults] = []
+    search_results: list[MinimalSearchResults] = []
 
-        for question in tqdm(dataset.rag_questions):
-            results = retriever.search(question.question, k)
+    for question in tqdm(dataset.rag_questions):
+        results = retriever.search(question.question, k)
 
-            retrieved_sources = [
-                MinimalSource(
-                    file_path=chunk.file_path,
-                    first_character_index=chunk.first_character_index,
-                    last_character_index=chunk.last_character_index,
-                )
-                for chunk, _score in results
-            ]
-
-            search_result = MinimalSearchResults(
-                question_id=question.question_id,
-                question=question.question,
-                retrieved_sources=retrieved_sources,
+        retrieved_sources = [
+            MinimalSource(
+                file_path=chunk.file_path,
+                first_character_index=chunk.first_character_index,
+                last_character_index=chunk.last_character_index,
             )
+            for chunk, _score in results
+        ]
 
-            search_results.append(search_result)
+        search_result = MinimalSearchResults(
+            question_id=question.question_id,
+            question=question.question,
+            retrieved_sources=retrieved_sources,
+        )
+
+        search_results.append(search_result)
+
+    student_results = StudentSearchResults(
+        search_results=search_results,
+        k=k,
+    )
+
+    output_directory = Path(save_directory)
+    output_directory.mkdir(parents=True, exist_ok=True)
 
 
 def main() -> None:
