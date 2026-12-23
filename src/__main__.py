@@ -90,13 +90,23 @@ def search_dataset(
     except ValidationError as error:
         raise ValueError(f"Invalid dataset format: {error}") from error
 
-    index = load_index(Path(index_path))
+    try:
+        index = load_index(Path(index_path))
+
+    except (
+            OSError, UnicodeError, json.JSONDecodeError, ValidationError
+            ) as error:
+        raise SystemExit(f"Search failed: {error}")
+
     retriever = BM25(index)
 
     search_results: list[MinimalSearchResults] = []
 
     for question in tqdm(dataset.rag_questions):
-        results = retriever.search(question.question, k)
+        if not question.question.strip():
+            results = []
+        else:
+            results = retriever.search(question.question, k)
 
         retrieved_sources = [
             MinimalSource(
@@ -123,11 +133,17 @@ def search_dataset(
     output_directory = Path(save_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
 
+    output_file = output_directory / dataset_file.name
+
+    with output_file.open("w", encoding="utf-8") as file:
+        file.write(student_results.model_dump_json(indent=4))
+
 
 def main() -> None:
     fire.Fire({
         "index": index,
         "search": search,
+        "search_dataset": search_dataset,
     })
 
 
