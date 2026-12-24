@@ -40,8 +40,16 @@ def search(
     index_path: str = "data/processed/index.json",
 ) -> None:
     """Search the indexed corpus using BM25."""
-    index = load_index(Path(index_path))
+    try:
+        index = load_index(Path(index_path))
+
+    except (
+            OSError, UnicodeError, json.JSONDecodeError, ValidationError
+            ) as error:
+        raise SystemExit(f"Search failed: {error}")
+
     retriever = BM25(index)
+
     try:
         results = retriever.search(query, k)
 
@@ -130,13 +138,16 @@ def search_dataset(
         k=k,
     )
 
-    output_directory = Path(save_directory)
-    output_directory.mkdir(parents=True, exist_ok=True)
+    try:
+        output_directory = Path(save_directory)
+        output_directory.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_directory / dataset_file.name
+        output_file = output_directory / dataset_file.name
 
-    with output_file.open("w", encoding="utf-8") as file:
-        file.write(student_results.model_dump_json(indent=4))
+        with output_file.open("w", encoding="utf-8") as file:
+            file.write(student_results.model_dump_json(indent=4))
+    except OSError as error:
+        raise SystemExit(f"Could not save search results: {error}") from None
 
 
 def main() -> None:
