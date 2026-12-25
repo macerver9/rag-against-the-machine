@@ -76,45 +76,42 @@ def search_dataset(
     index_path: str = "data/processed/index.json",
     save_directory: str = "data/output/search_results",
 ) -> None:
-    """Search all questions in a dataset using BM25"""
+    """Search all questions in a dataset using BM25."""
 
     if k < 1:
-        raise ValueError("k must be greater than 0")
-
-    dataset_file = Path(dataset_path)
-
-    if not dataset_file.is_file():
-        raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+        raise SystemExit("k must be greater than 0")
 
     try:
-        with dataset_file.open("r", encoding="utf-8") as file:
-            data = json.load(file)
+        with Path(dataset_path).open(encoding="utf-8") as file:
+            dataset = RagDataset.model_validate(json.load(file))
 
-        dataset = RagDataset.model_validate(data)
-
-    except json.JSONDecodeError as error:
-        raise ValueError(f"Invalid JSON: {error}") from error
-
-    except ValidationError as error:
-        raise ValueError(f"Invalid dataset format: {error}") from error
+    except (
+        OSError,
+        UnicodeError,
+        json.JSONDecodeError,
+        ValidationError,
+    ) as error:
+        raise SystemExit(f"Invalid dataset: {error}") from None
 
     try:
         index = load_index(Path(index_path))
-
     except (
-            OSError, UnicodeError, json.JSONDecodeError, ValidationError
-            ) as error:
-        raise SystemExit(f"Search failed: {error}")
+        OSError,
+        UnicodeError,
+        json.JSONDecodeError,
+        ValidationError,
+    ) as error:
+        raise SystemExit(f"Search failed: {error}") from None
 
     retriever = BM25(index)
-
     search_results: list[MinimalSearchResults] = []
 
     for question in tqdm(dataset.rag_questions):
-        if not question.question.strip():
-            results = []
-        else:
-            results = retriever.search(question.question, k)
+        results = (
+            retriever.search(question.question, k)
+            if question.question.strip()
+            else []
+        )
 
         retrieved_sources = [
             MinimalSource(
@@ -125,13 +122,13 @@ def search_dataset(
             for chunk, _score in results
         ]
 
-        search_result = MinimalSearchResults(
-            question_id=question.question_id,
-            question=question.question,
-            retrieved_sources=retrieved_sources,
+        search_results.append(
+            MinimalSearchResults(
+                question_id=question.question_id,
+                question=question.question,
+                retrieved_sources=retrieved_sources,
+            )
         )
-
-        search_results.append(search_result)
 
     student_results = StudentSearchResults(
         search_results=search_results,
@@ -142,10 +139,11 @@ def search_dataset(
         output_directory = Path(save_directory)
         output_directory.mkdir(parents=True, exist_ok=True)
 
-        output_file = output_directory / dataset_file.name
+        output_file = output_directory / Path(dataset_path).name
 
         with output_file.open("w", encoding="utf-8") as file:
             file.write(student_results.model_dump_json(indent=4))
+
     except OSError as error:
         raise SystemExit(f"Could not save search results: {error}") from None
 
