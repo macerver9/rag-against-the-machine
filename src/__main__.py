@@ -6,7 +6,8 @@ import fire  # type: ignore[import-untyped]
 import json
 
 from src.indexing.indexer import build_index, save_index, load_index
-from src.retrieval import BM25, get_chunk_text
+from src.retrieval import BM25
+from src.generation.context import extract_source_text
 from src.models import (
     RagDataset,
     StudentSearchResults,
@@ -65,8 +66,13 @@ def search(
             f"{chunk.first_character_index}-"
             f"{chunk.last_character_index}"
         )
+        source = MinimalSource(
+            file_path=chunk.file_path,
+            first_character_index=chunk.first_character_index,
+            last_character_index=chunk.last_character_index,
+        )
         print("Content:")
-        print(get_chunk_text(chunk))
+        print(extract_source_text(source, Path.cwd()))
         print("-" * 80)
 
 

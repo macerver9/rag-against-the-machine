@@ -88,12 +88,3 @@ class BM25:
             (self.index.chunks[chunk_id], score)
             for chunk_id, score in ranked_scored[:k]
         ]
-
-
-def get_chunk_text(chunk: IndexedChunk) -> str:
-    """Read the original text of an indexed chunk."""
-
-    with open(f"{chunk.file_path}", "r", encoding="utf-8") as f:
-        content = f.read()
-
-    return content[chunk.first_character_index:chunk.last_character_index]
