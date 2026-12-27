@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from src.models import MinimalSource
@@ -19,3 +20,24 @@ def extract_source_text(
         raise ValueError(f"Invalid source offsets: {source.file_path}")
 
     return content[start:end]
+
+
+def build_context(
+    sources: list[MinimalSource],
+    project_root: Path,
+) -> str:
+    """Build a context string from retrieved sources."""
+
+    context_blocks: list[str] = []
+
+    for rank, source in enumerate(sources, start=1):
+        content = extract_source_text(source, project_root)
+
+        block = (
+            f"[SOURCE {rank}]\n"
+            f"File: {source.file_path}\n"
+            f"Content:\n{content}"
+        )
+        context_blocks.append(block)
+
+    return "\n\n".join(context_blocks)
