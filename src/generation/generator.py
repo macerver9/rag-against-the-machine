@@ -1,5 +1,13 @@
-from transformers import PreTrainedTokenizerBase
+from transformers import (
+    PreTrainedTokenizerBase,
+    AutoTokenizer,
+    AutoModelForCausalLM,
+    PreTrainedModel,
+    )
+from typing import cast
 
+
+MODEL_NAME = "Qwen/Qwen3-0.6B"
 
 SYSTEM_PROMPT = """\
 You are a retrieval-augmented assistant specialized in vLLM.
@@ -14,6 +22,20 @@ clearly state that the information is insufficient.
 
 Keep your answer concise, factual and directly relevant.
 """
+
+
+def load_model(
+) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+    """Load the Qwen model and its tokenizer."""
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL_NAME,
+        device_map="auto",
+    )
+
+    return model, tokenizer
 
 
 def build_prompt(
@@ -37,8 +59,11 @@ def build_prompt(
         },
     ]
 
-    return tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
+    return cast(
+        str,
+        tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        ),
     )
