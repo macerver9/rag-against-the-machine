@@ -1,3 +1,5 @@
+import torch
+
 from transformers import (
     PreTrainedTokenizerBase,
     AutoTokenizer,
@@ -67,3 +69,36 @@ def build_prompt(
             add_generation_prompt=True,
         ),
     )
+
+
+def generate_answer(
+    prompt: str,
+    model: PreTrainedModel,
+    tokenizer: PreTrainedTokenizerBase,
+) -> str:
+    """Generate an answer using the loaded language model."""
+
+    inputs = tokenizer(
+        prompt,
+        return_tensors="pt",
+        add_special_tokens=False,
+    )
+
+    inputs = inputs.to(model.device)
+
+    prompt_length = inputs["input_ids"].shape[-1]
+
+    with torch.no_grad():
+        outputs = model.generate(
+            **inputs,
+            max_new_tokens=200,
+        )
+
+    answer_ids = outputs[0][prompt_length:]
+
+    answer = tokenizer.decode(
+        answer_ids,
+        skip_special_tokens=True,
+    )
+
+    return answer.strip()
