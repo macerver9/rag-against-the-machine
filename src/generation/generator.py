@@ -1,13 +1,13 @@
 import torch
 
+from transformers.generation import GenerationMixin
 from transformers import (
     PreTrainedTokenizerBase,
     AutoTokenizer,
     AutoModelForCausalLM,
     PreTrainedModel,
     )
-from typing import cast
-
+from typing import cast, Protocol
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
 
@@ -73,7 +73,7 @@ def build_prompt(
 
 def generate_answer(
     prompt: str,
-    model: PreTrainedModel,
+    model: GenerationMixin,
     tokenizer: PreTrainedTokenizerBase,
 ) -> str:
     """Generate an answer using the loaded language model."""
@@ -88,6 +88,9 @@ def generate_answer(
 
     prompt_length = inputs["input_ids"].shape[-1]
 
+    reveal_type(model.generate)
+    reveal_type(inputs)
+
     with torch.no_grad():
         outputs = model.generate(
             **inputs,
@@ -96,9 +99,12 @@ def generate_answer(
 
     answer_ids = outputs[0][prompt_length:]
 
-    answer = tokenizer.decode(
-        answer_ids,
-        skip_special_tokens=True,
+    answer = cast(
+        str,
+        tokenizer.decode(
+            answer_ids,
+            skip_special_tokens=True,
+        ),
     )
 
     return answer.strip()
